@@ -1,5 +1,6 @@
 import { readdirSync, statSync, unlinkSync } from 'fs';
 import { join } from 'path';
+import { rewriteBuildEsmSpecifiers } from './resolve-esm-specifiers.js';
 
 const buildDir = join(process.cwd(), 'build');
 
@@ -87,10 +88,20 @@ console.log('🗺️  Removing source maps...');
 const sourceMapsRemoved = removeSourceMaps(buildDir);
 console.log(`  ${sourceMapsRemoved} source maps removed\n`);
 
+console.log('🔗 Resolving relative ESM specifiers...');
+const esmSummary = rewriteBuildEsmSpecifiers(buildDir);
+console.log(
+  `  ${esmSummary.specifiersRewritten} specifiers rewritten across ${esmSummary.filesModified}/${esmSummary.filesScanned} files\n`,
+);
+
 const finalSize = getDirectorySize(buildDir);
-const saved = initialSize - finalSize;
-const percentage = initialSize > 0 ? ((saved / initialSize) * 100).toFixed(2) : '0';
+const delta = initialSize - finalSize;
+const percentage = initialSize > 0 ? ((Math.abs(delta) / initialSize) * 100).toFixed(2) : '0';
 
 console.log('✅ Optimization complete!');
 console.log(`📦 Final build size: ${formatBytes(finalSize)}`);
-console.log(`💾 Saved: ${formatBytes(saved)} (${percentage}%)\n`);
+if (delta >= 0) {
+  console.log(`💾 Saved: ${formatBytes(delta)} (${percentage}%)\n`);
+} else {
+  console.log(`📈 Size delta: +${formatBytes(Math.abs(delta))} (+${percentage}%)\n`);
+}
